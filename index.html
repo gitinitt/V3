@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Futures Calculator - Pro Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f9fafb;
+            color: #000000;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .input-text {
+            border: 1px solid #d1d5db;
+            padding: 12px;
+            border-radius: 12px;
+            width: 100%;
+            font-size: 1.1rem;
+            color: #000000;
+            transition: all 0.2s ease;
+        }
+        .input-text:focus {
+            outline: none;
+            border-color: #000000;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.05);
+        }
+        input[type="range"] {
+            accent-color: #000000;
+        }
+        .mode-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .mode-btn.active-long {
+            background-color: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+        .mode-btn.active-short {
+            background-color: #ef4444;
+            color: white;
+            border-color: #ef4444;
+        }
+        .roe-badge {
+            background: #000000;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 900;
+        }
+        .custom-input {
+            border-bottom: 2px solid #000000;
+            font-weight: 900;
+            text-align: center;
+            outline: none;
+            background: transparent;
+        }
+        /* Menghilangkan panah input number */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-6 px-4">
+
+    <div class="max-w-4xl mx-auto bg-white p-6 md:p-10 rounded-3xl shadow-2xl border border-gray-100">
+        <!-- Header -->
+        <header class="mb-10 text-center">
+            <h1 class="text-3xl font-black uppercase tracking-tighter italic">Pro Futures Calculator</h1>
+            <p class="text-gray-400 text-[10px] mt-2 uppercase tracking-[0.3em] font-bold">Standard Exchange Logic • Isolated vs Cross</p>
+        </header>
+
+        <!-- Arah Posisi -->
+        <div class="flex gap-2 mb-4 p-1 bg-gray-100 rounded-xl max-w-sm mx-auto">
+            <button id="btnLong" onclick="setDirection('long')" class="mode-btn flex-1 py-3 rounded-lg font-black uppercase text-xs tracking-widest active-long shadow-lg">Long</button>
+            <button id="btnShort" onclick="setDirection('short')" class="mode-btn flex-1 py-3 rounded-lg font-black uppercase text-xs tracking-widest text-gray-400">Short</button>
+        </div>
+
+        <!-- Mode Margin -->
+        <div class="flex gap-4 mb-10 max-w-sm mx-auto">
+            <label class="flex-1 flex flex-col items-center justify-center gap-1 p-3 bg-gray-50 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-100 transition-all group">
+                <input type="radio" name="marginType" value="isolated" checked onclick="setMarginMode('isolated')" class="w-4 h-4 accent-black">
+                <span class="text-[9px] font-black uppercase tracking-widest text-gray-400 group-has-[:checked]:text-black">Isolated</span>
+            </label>
+            <label class="flex-1 flex flex-col items-center justify-center gap-1 p-3 bg-gray-50 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-100 transition-all group">
+                <input type="radio" name="marginType" value="cross" onclick="setMarginMode('cross')" class="w-4 h-4 accent-black">
+                <span class="text-[9px] font-black uppercase tracking-widest text-gray-400 group-has-[:checked]:text-red-600">Cross</span>
+            </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mb-16">
+            <!-- Sisi Kiri: Input -->
+            <section class="space-y-8">
+                <div>
+                    <label class="block text-[10px] font-black uppercase mb-2 text-gray-500 tracking-widest">Saldo Wallet (Total Saldo)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-3.5 text-gray-400 font-bold">$</span>
+                        <input type="text" id="walletBalance" value="1,000.00" class="input-text pl-10 font-bold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase mb-2 text-gray-500 tracking-widest">Margin Posisi</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-3.5 text-gray-400 font-bold">$</span>
+                            <input type="text" id="marginInput" value="100.00" class="input-text pl-10 font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase mb-2 text-gray-500 tracking-widest">% Saldo</label>
+                        <div class="relative">
+                            <input type="number" id="percentBalance" value="10" step="0.1" class="input-text pr-10 font-bold text-right">
+                            <span class="absolute right-4 top-3.5 text-gray-400 font-bold">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase mb-2 text-gray-500 tracking-widest">Harga Entry (Entry Price)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-3.5 text-gray-400 font-bold">$</span>
+                        <input type="text" id="entryPrice" value="50,000.00" class="input-text pl-10 font-bold">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <label class="text-[10px] font-black uppercase text-gray-500 tracking-widest">Leverage</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="levManual" value="10" min="1" max="125" class="w-16 border-b-2 border-black text-center font-black focus:outline-none text-lg">
+                            <span class="text-xs font-black">X</span>
+                        </div>
+                    </div>
+                    <input type="range" id="levSlider" min="1" max="125" value="10" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    
+                    <div id="safetyStatus" class="mt-6 p-4 rounded-xl text-center text-[10px] font-black uppercase tracking-[0.2em] border transition-all duration-500 border-black bg-white text-black shadow-sm">
+                        STATUS: READY
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sisi Kanan: Output & Hasil -->
+            <section class="p-8 flex flex-col justify-between border-2 border-black rounded-2xl relative overflow-hidden bg-white shadow-xl">
+                <div class="space-y-8 relative z-10">
+                    <div class="flex justify-between items-end">
+                        <span class="text-[10px] text-gray-400 font-black uppercase tracking-widest">Besar Posisi (Notional)</span>
+                        <span id="posSize" class="font-black text-2xl tracking-tighter">$0.00</span>
+                    </div>
+
+                    <div id="liqCard" class="p-4 rounded-lg border bg-red-50 border-red-100 transition-colors duration-300">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] text-red-600 font-black uppercase tracking-widest">Jarak Likuidasi</span>
+                            <span id="liqDist" class="font-black text-3xl text-red-600 tracking-tighter">0.00%</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span id="liqModeLabel" class="text-[9px] text-red-400 font-bold uppercase tracking-wide">Isolated Liq. Price</span>
+                            <span id="liqValueLabel" class="text-xs font-black text-red-700">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-end border-t border-gray-100 pt-4">
+                        <span class="text-[10px] text-gray-400 font-black uppercase tracking-widest">Sisa Saldo Wallet</span>
+                        <span id="remBal" class="font-bold text-xl tracking-tighter">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="h-px bg-gray-100 my-8"></div>
+
+                <!-- Simulator PNL -->
+                <div class="space-y-6">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-[10px] font-black uppercase text-gray-400 tracking-widest">Pergerakan Harga %</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="candleIn" value="2.0" step="0.1" class="custom-input w-[70px] text-lg">
+                                <span class="text-xs font-black">%</span>
+                            </div>
+                        </div>
+                        <input type="range" id="candleSli" min="0.1" max="50" step="0.1" value="2" class="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="p-3 bg-gray-50 rounded-xl border border-gray-200">
+                        <div class="flex items-center justify-between px-1">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] font-black uppercase text-black tracking-widest">Target ROE %</span>
+                                <span class="text-[8px] text-gray-400 font-bold uppercase">Sinkron dengan Pergerakan</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="roeIn" value="20.0" step="1" class="custom-input w-[90px] text-lg text-blue-600">
+                                <span class="text-xs font-black text-blue-600">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-green-50 rounded-xl border border-green-100">
+                            <div class="flex justify-between items-center mb-1">
+                                <p class="text-[9px] text-green-700 font-black uppercase">Take Profit</p>
+                                <span class="roe-badge" id="pRoeBadge">+20.0%</span>
+                            </div>
+                            <p id="pROE" class="font-black text-green-600 text-sm">+$0.00</p>
+                            <p id="pPrice" class="text-[9px] text-green-500 font-medium mt-1">At $0.00</p>
+                        </div>
+                        <div class="p-4 bg-red-50 rounded-xl border border-red-100">
+                            <div class="flex justify-between items-center mb-1">
+                                <p class="text-[9px] text-red-700 font-black uppercase">Stop Loss</p>
+                                <span class="roe-badge" id="lRoeBadge">-20.0%</span>
+                            </div>
+                            <p id="lROE" class="font-black text-red-600 text-sm">-$0.00</p>
+                            <p id="lPrice" class="text-[9px] text-red-500 font-medium mt-1">At $0.00</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="mt-16 text-center text-[9px] text-gray-300 uppercase tracking-[0.5em] font-bold">
+            Real-Time Engine • 2026
+        </footer>
+    </div>
+
+    <script>
+        let currentDirection = 'long';
+        let currentMarginMode = 'isolated';
+
+        // Elements
+        const wIn = document.getElementById('walletBalance');
+        const mIn = document.getElementById('marginInput');
+        const pIn = document.getElementById('percentBalance');
+        const eIn = document.getElementById('entryPrice');
+        const lMan = document.getElementById('levManual');
+        const lSli = document.getElementById('levSlider');
+        const candleIn = document.getElementById('candleIn');
+        const candleSli = document.getElementById('candleSli');
+        const roeIn = document.getElementById('roeIn');
+        const sStatus = document.getElementById('safetyStatus');
+
+        const psOut = document.getElementById('posSize');
+        const ldOut = document.getElementById('liqDist');
+        const lvOut = document.getElementById('liqValueLabel');
+        const lmLabel = document.getElementById('liqModeLabel');
+        const rbOut = document.getElementById('remBal');
+        const pROEOut = document.getElementById('pROE');
+        const lROEOut = document.getElementById('lROE');
+        const pPriceOut = document.getElementById('pPrice');
+        const lPriceOut = document.getElementById('lPrice');
+        const pBadge = document.getElementById('pRoeBadge');
+        const lBadge = document.getElementById('lRoeBadge');
+        const liqCard = document.getElementById('liqCard');
+
+        // Logic Functions
+        function setDirection(mode) {
+            currentDirection = mode;
+            const btnL = document.getElementById('btnLong');
+            const btnS = document.getElementById('btnShort');
+            if (mode === 'long') {
+                btnL.className = "mode-btn flex-1 py-3 rounded-lg font-black uppercase text-xs tracking-widest active-long shadow-lg";
+                btnS.className = "mode-btn flex-1 py-3 rounded-lg font-black uppercase text-xs tracking-widest text-gray-400";
+            } else {
+                btnS.className = "mode-btn flex-1 py-3 rounded-lg font-black uppercase text-xs tracking-widest active-short shadow-lg";
+                btnL.className = "mode-btn flex-1 py-3 rounded-lg font-black uppercase text-xs tracking-widest text-gray-400";
+            }
+            calculate('mode');
+        }
+
+        function setMarginMode(mode) {
+            currentMarginMode = mode;
+            lmLabel.innerText = mode === 'isolated' ? "Isolated Liq. Price" : "Cross Liq. Price (Full Wallet)";
+            calculate('mode');
+        }
+
+        function formatInput(value) {
+            let cleanValue = value.toString().replace(/[^0-9.]/g, '');
+            let parts = cleanValue.split('.');
+            if (parts.length > 2) cleanValue = parts[0] + '.' + parts.slice(1).join('');
+            if (parts[0]) parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            return parts.join('.');
+        }
+
+        function parseFormatted(val) {
+            return parseFloat(val.toString().replace(/,/g, '')) || 0;
+        }
+
+        function fmtDisplay(v) {
+            return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateSafetyStatus(liqPercent) {
+            let text = "";
+            let cls = "";
+            if (liqPercent > 20) {
+                text = "STATUS: AMAN (JAUH)";
+                cls = "mt-6 p-4 rounded-xl text-center text-[10px] font-black uppercase tracking-[0.2em] border border-green-500 bg-green-50 text-green-700 shadow-sm";
+            } else if (liqPercent > 7) {
+                text = "STATUS: MODERAT (WASPADA)";
+                cls = "mt-6 p-4 rounded-xl text-center text-[10px] font-black uppercase tracking-[0.2em] border border-orange-400 bg-orange-50 text-orange-600 shadow-sm";
+            } else {
+                text = "STATUS: BAHAYA (RISIKO LIKUIDASI)";
+                cls = "mt-6 p-4 rounded-xl text-center text-[10px] font-black uppercase tracking-[0.2em] border border-red-600 bg-red-600 text-white animate-pulse shadow-lg";
+            }
+            sStatus.innerText = text;
+            sStatus.className = cls;
+        }
+
+        function calculate(source) {
+            const wallet = parseFormatted(wIn.value);
+            const entryPrice = parseFormatted(eIn.value);
+            const lev = parseInt(lMan.value) || 1;
+            let margin = parseFormatted(mIn.value);
+            let percent = parseFloat(pIn.value) || 0;
+            let candleMove = parseFloat(candleIn.value) || 0;
+            let roeTarget = parseFloat(roeIn.value) || 0;
+
+            // Sync ROE vs Candle Move
+            if (source === 'roe') {
+                candleMove = roeTarget / lev;
+                candleIn.value = candleMove.toFixed(2);
+                candleSli.value = candleMove;
+            } else {
+                roeTarget = candleMove * lev;
+                roeIn.value = roeTarget.toFixed(1);
+            }
+
+            // Sync Wallet vs Margin
+            if (source === 'wallet' || source === 'percent') {
+                margin = (percent / 100) * wallet;
+                mIn.value = formatInput(margin.toFixed(2));
+            } else if (source === 'margin') {
+                percent = wallet > 0 ? (margin / wallet) * 100 : 0;
+                pIn.value = percent.toFixed(2);
+            }
+
+            const notional = margin * lev;
+            const unusedWallet = Math.max(0, wallet - margin);
+            const mmr = 0.005; // 0.5% Maintenance Margin
+
+            // LIKUIDASI LOGIC (BINANCE STYLE)
+            let totalCollateral = margin;
+            if (currentMarginMode === 'cross') {
+                totalCollateral = wallet; // Cross menggunakan seluruh saldo
+            }
+
+            let liqDist = notional > 0 ? ((totalCollateral / notional) - mmr) * 100 : 0;
+            liqDist = Math.max(0, liqDist);
+
+            let liqPrice = 0;
+            if (currentDirection === 'long') {
+                liqPrice = entryPrice * (1 - (liqDist / 100));
+            } else {
+                liqPrice = entryPrice * (1 + (liqDist / 100));
+            }
+
+            // Profit Loss Logic
+            const profitAmt = margin * (roeTarget / 100);
+            let pPrice, lPrice;
+            if (currentDirection === 'long') {
+                pPrice = entryPrice * (1 + (candleMove/100));
+                lPrice = entryPrice * (1 - (candleMove/100));
+            } else {
+                pPrice = entryPrice * (1 - (candleMove/100));
+                lPrice = entryPrice * (1 + (candleMove/100));
+            }
+
+            // Output Rendering
+            psOut.innerText = fmtDisplay(notional);
+            ldOut.innerText = liqDist.toFixed(2) + '%';
+            lvOut.innerText = entryPrice > 0 ? fmtDisplay(liqPrice) : "$0.00";
+            rbOut.innerText = fmtDisplay(unusedWallet);
+            pROEOut.innerText = '+' + fmtDisplay(profitAmt);
+            lROEOut.innerText = '-' + fmtDisplay(profitAmt);
+            pBadge.innerText = `+${roeTarget.toFixed(1)}%`;
+            lBadge.innerText = `-${roeTarget.toFixed(1)}%`;
+            pPriceOut.innerText = entryPrice > 0 ? `At ${fmtDisplay(pPrice)}` : "Set Entry Price";
+            lPriceOut.innerText = entryPrice > 0 ? `At ${fmtDisplay(lPrice)}` : "Set Entry Price";
+
+            updateSafetyStatus(liqDist);
+        }
+
+        // Event Listeners
+        function handleFmtInput(e) {
+            const el = e.target;
+            const start = el.selectionStart;
+            const oldLen = el.value.length;
+            el.value = formatInput(el.value);
+            const newLen = el.value.length;
+            el.setSelectionRange(start + (newLen - oldLen), start + (newLen - oldLen));
+            calculate(el.id === 'walletBalance' ? 'wallet' : (el.id === 'marginInput' ? 'margin' : 'entry'));
+        }
+
+        wIn.addEventListener('input', handleFmtInput);
+        mIn.addEventListener('input', handleFmtInput);
+        eIn.addEventListener('input', handleFmtInput);
+        pIn.addEventListener('input', () => calculate('percent'));
+        lSli.addEventListener('input', () => { lMan.value = lSli.value; calculate('lev'); });
+        lMan.addEventListener('input', () => { 
+            let v = Math.min(Math.max(parseInt(lMan.value) || 1, 1), 125);
+            lSli.value = v;
+            calculate('lev');
+        });
+        candleSli.addEventListener('input', () => { candleIn.value = candleSli.value; calculate('candle'); });
+        candleIn.addEventListener('input', () => { candleSli.value = candleIn.value; calculate('candle'); });
+        roeIn.addEventListener('input', () => calculate('roe'));
+
+        [wIn, mIn, eIn].forEach(el => {
+            el.addEventListener('blur', (e) => {
+                let val = parseFormatted(e.target.value);
+                e.target.value = formatInput(val.toFixed(2));
+            });
+        });
+
+        calculate('margin');
+    </script>
+</body>
+</html>
+
